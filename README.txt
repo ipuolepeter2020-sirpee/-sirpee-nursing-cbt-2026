@@ -1,39 +1,29 @@
-NURSING CBT PRACTICE & EXAMINATION PORTAL
+SIR PEE NURSING CBT PORTAL — STARTER WEBSITE
 
 FILES
-- index.html: application structure
-- style.css: design and responsive layout
-- script.js: question bank and CBT logic
+- index.html: student landing page
+- style.css: responsive website styling
+- app.js: category selection interactions
+- firebase-config.js: existing Firebase web project configuration
 
-HOW TO RUN IN VISUAL STUDIO CODE
-1. Extract the ZIP file to a folder on your computer.
-2. Open Visual Studio Code.
-3. Select File > Open Folder and choose the extracted nursing_cbt folder.
-4. Open index.html.
-5. If you have the Live Server extension, right-click index.html and select "Open with Live Server".
-   Otherwise, you can open index.html directly in a modern browser.
-
-HOW TO ADD YOUR QUESTIONS
-Open script.js and edit the questionBank array. Each question follows this format:
-
-{
-  id: 9,
-  subject: "Fundamentals of Nursing",
-  question: "Type your question here?",
-  options: {
-    A: "Option A",
-    B: "Option B",
-    C: "Option C",
-    D: "Option D"
-  },
-  answer: "C",
-  rationale: "Explain why option C is correct."
-}
+INCLUDED
+- Separate Nursing and Midwifery sections.
+- Separate subscription access messaging.
+- Confirmed prices per category: ₦3,000 for 1 month; ₦7,000 for 3 months.
+- 10 repeatable free questions per category stated in the interface.
+- Mobile and desktop layout.
 
 IMPORTANT
-- Use a unique id for every question.
-- The answer must be exactly A, B, C or D.
-- Subject must match one of the subjects in index.html, or use All Subjects.
-- The included questions are demonstration examples, not an official NMCN question bank.
-- Review all questions, answers and rationales against current approved nursing references and Council guidance before student use.
-- This is a front-end demonstration. It does not save student scores to a server or provide secure lecturer/admin login. For a real school-wide deployment, add a backend/database, authenticated admin dashboard, student accounts, backups and privacy controls.
+This is the first front-end starter, not yet a live CBT, login, or payment system. The category buttons currently open an information dialog; they do not yet load questions.
+
+NEXT DEVELOPMENT WORK
+1. Connect Firebase Authentication for student and administrator accounts.
+2. Create separate Nursing and Midwifery question banks in Firestore.
+3. Add 10 actual free questions for each category.
+4. Implement practice feedback: correct answer green immediately; wrong answer red and correct answer green; show rationale immediately.
+5. Implement examination mode, timer, submission, score and answer review.
+6. Add secure payment initiation and server-side verification.
+7. Enforce subscription expiry and category access in Firestore rules/backend.
+
+SECURITY
+Do not rely on front-end JavaScript to protect paid questions. Firestore rules and trusted server-side checks must enforce category access. Nursing subscription must never unlock Midwifery, and vice versa. Payment secret keys belong only in a secure backend/Cloud Functions secret store. Never publish service-account private keys.

@@ -1,5 +1,5 @@
-// Firebase web configuration for Sir Pee Nursing CBT.
-// Firebase web config is public by design; protect data with Authentication and Firestore Rules.
+// Public Firebase web configuration for the existing Sir Pee project.
+// Never put service-account credentials or payment secret keys in this file.
 export const firebaseConfig = {
   apiKey: "AIzaSyDYv7G-n5cSGIOm14VB4y2iovNd8YYiBPM",
   authDomain: "sirpee-nursing-cbt.firebaseapp.com",
