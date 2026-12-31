@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Nursing Council CBT practice and examination platform">
+  <title>Nursing Council CBT Practice</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <div><strong>NURSING CBT</strong><small>Practice & Examination Portal</small></div>
+    </div>
+    <div class="top-actions">
+      <span id="modeBadge" class="badge">PRACTICE MODE</span>
+      <button id="themeBtn" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section id="setupScreen" class="panel setup-panel">
+      <div class="intro">
+        <p class="eyebrow">STUDENT LEARNING PORTAL</p>
+        <h1>Prepare. Practise. Succeed.</h1>
+        <p>Choose your CBT settings before you begin. Practice mode gives instant feedback; examination mode keeps answers hidden until submission.</p>
+      </div>
+      <div class="settings-grid">
+        <label>Student name <input id="studentName" type="text" placeholder="Enter student name"></label>
+        <label>Examination subject
+          <select id="subjectSelect">
+            <option value="All Subjects">All Subjects</option>
+            <option value="Fundamentals of Nursing">Fundamentals of Nursing</option>
+            <option value="Medical-Surgical Nursing">Medical-Surgical Nursing</option>
+            <option value="Maternal and Child Health">Maternal and Child Health</option>
+            <option value="Community Health Nursing">Community Health Nursing</option>
+            <option value="Pharmacology">Pharmacology</option>
+          </select>
+        </label>
+        <label>CBT mode
+          <select id="modeSelect">
+            <option value="practice">Practice — instant correction and rationale</option>
+            <option value="exam">Normal examination — reveal after submission</option>
+          </select>
+        </label>
+        <label>Question count
+          <select id="countSelect">
+            <option value="all">All available questions</option>
+            <option value="10">10 questions</option>
+            <option value="25">25 questions</option>
+            <option value="50">50 questions</option>
+          </select>
+        </label>
+        <label>Time limit
+          <select id="timeSelect">
+            <option value="0">No time limit</option>
+            <option value="30">30 minutes</option>
+            <option value="60" selected>60 minutes</option>
+            <option value="120">120 minutes</option>
+            <option value="180">180 minutes</option>
+          </select>
+        </label>
+        <label class="check-label"><input id="shuffleToggle" type="checkbox"> Shuffle questions and options</label>
+      </div>
+      <div class="setup-note"><strong>Administrator note:</strong> Replace the sample questions in <code>script.js</code> with your approved question bank before using this with a class.</div>
+      <button id="startBtn" class="primary-btn">Start CBT <span>→</span></button>
+    </section>
+
+    <section id="quizScreen" class="quiz-layout hidden">
+      <div class="quiz-main panel">
+        <div class="quiz-heading">
+          <div><p class="eyebrow" id="subjectLabel">ALL SUBJECTS</p><h2 id="questionCounter">Question 1 of 5</h2></div>
+          <div class="timer-box"><small>TIME REMAINING</small><strong id="timer">60:00</strong></div>
+        </div>
+        <div class="progress-track"><div id="progressBar"></div></div>
+        <div class="question-meta"><span id="questionTag">QUESTION 1</span><button id="flagBtn" class="flag-btn">⚑ Mark for review</button></div>
+        <h3 id="questionText" class="question-text"></h3>
+        <div id="options" class="options-list"></div>
+        <div id="feedback" class="feedback hidden" aria-live="polite"></div>
+        <div class="nav-row">
+          <button id="prevBtn" class="secondary-btn">← Previous</button>
+          <button id="nextBtn" class="primary-btn">Next question →</button>
+        </div>
+      </div>
+      <aside class="panel question-sidebar">
+        <h3>Question Navigator</h3>
+        <p class="sidebar-hint">Select a number to move to that question.</p>
+        <div id="questionGrid" class="question-grid"></div>
+        <div class="legend">
+          <span><i class="dot answered"></i> Answered</span>
+          <span><i class="dot flagged"></i> Review</span>
+          <span><i class="dot current"></i> Current</span>
+        </div>
+        <div class="sidebar-summary"><span>Answered</span><strong id="answeredCount">0</strong></div>
+        <div class="sidebar-summary"><span>Marked for review</span><strong id="flaggedCount">0</strong></div>
+        <button id="submitBtn" class="submit-btn">Submit examination</button>
+      </aside>
+    </section>
+
+    <section id="resultScreen" class="panel result-panel hidden">
+      <p class="eyebrow">CBT COMPLETED</p>
+      <h1 id="resultTitle">Your result</h1>
+      <p id="resultGreeting" class="muted"></p>
+      <div class="score-circle"><strong id="scorePercent">0%</strong><span>Score</span></div>
+      <div class="result-stats">
+        <div><strong id="correctTotal">0</strong><span>Correct</span></div>
+        <div><strong id="wrongTotal">0</strong><span>Incorrect</span></div>
+        <div><strong id="unansweredTotal">0</strong><span>Unanswered</span></div>
+      </div>
+      <div class="result-actions">
+        <button id="reviewBtn" class="secondary-btn">Review answers & rationales</button>
+        <button id="restartBtn" class="primary-btn">Start another CBT</button>
+      </div>
+      <div id="reviewArea" class="review-area hidden"></div>
+    </section>
+  </main>
+  <footer>For learning and revision. Always verify questions and rationales against current approved nursing references and Council guidance.</footer>
+  <script src="script.js"></script>
+</body>
+</html>
