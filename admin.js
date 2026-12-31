@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, collection, writeBatch, getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -16,6 +16,25 @@ $('loginForm').addEventListener('submit', async (event) => {
   catch (error) { $('loginError').textContent = friendlyAuthError(error); }
 });
 $('logoutBtn').addEventListener('click', () => signOut(auth));
+
+// Send a Firebase password-reset email to the address entered in the login form.
+$('forgotPasswordBtn').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  $('loginError').textContent = '';
+  if (!email) {
+    $('loginError').textContent = 'Enter your administrator email address first, then click Forgot password?';
+    $('email').focus();
+    return;
+  }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    $('loginError').className = 'message success';
+    $('loginError').textContent = 'Password-reset email sent. Check your inbox and spam folder, then follow the Firebase email instructions.';
+  } catch (error) {
+    $('loginError').className = 'error';
+    $('loginError').textContent = friendlyAuthError(error);
+  }
+});
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) { loginPanel.classList.remove('hidden'); dashboard.classList.add('hidden'); return; }
@@ -82,4 +101,4 @@ function cell(v) { return String(v ?? '').trim(); }
 function validateQuestions(rows) { if (!rows.length) throw new Error('No valid question rows were found.'); const seen=new Set(); for(const q of rows){ if(seen.has(q.questionId)) throw new Error(`Duplicate Question ID: ${q.questionId}`); seen.add(q.questionId); if(!['A','B','C','D'].includes(q.correctAnswer)) throw new Error(`Question ${q.questionId}: Correct Answer must be A, B, C or D.`); if(!q.options.A||!q.options.B||!q.options.C||!q.options.D) throw new Error(`Question ${q.questionId}: all four options are required.`); } }
 async function uploadInBatches(collectionName, rows, idFn) { for(let start=0; start<rows.length; start+=400){ const batch=writeBatch(db); for(const row of rows.slice(start,start+400)){ const id=String(idFn(row)).replaceAll('/','-'); batch.set(doc(db,collectionName,id),row); } await batch.commit(); } }
 function message(id,text,ok){ const el=$(id); el.textContent=text; el.className=`message ${ok?'success':'error'}`; }
-function friendlyAuthError(e){ const map={'auth/invalid-credential':'Incorrect email or password.','auth/too-many-requests':'Too many attempts. Wait a while and try again.','auth/network-request-failed':'Network error. Check your internet connection.','auth/invalid-email':'Enter a valid email address.'}; return map[e.code] || e.message || 'Sign-in failed.'; }
+function friendlyAuthError(e){ const map={'auth/invalid-credential':'Incorrect email or password.','auth/too-many-requests':'Too many attempts. Wait a while and try again.','auth/network-request-failed':'Network error. Check your internet connection.','auth/invalid-email':'Enter a valid email address.','auth/user-not-found':'No Firebase account was found for that email address.','auth/unauthorized-continue-uri':'This website domain is not authorised in Firebase Authentication. Add your GitHub Pages domain under Authentication → Settings → Authorized domains.','auth/operation-not-allowed':'Email/password authentication is not enabled in Firebase.'}; return map[e.code] || e.message || 'Sign-in failed.'; }
