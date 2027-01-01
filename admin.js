@@ -80,7 +80,6 @@ $("forgotPassword").addEventListener("click", async () => {
   }
 });
 
-javascript
 // ======================================================
 // VERIFY ADMINISTRATOR ACCOUNT - DIAGNOSTIC VERSION
 // ======================================================
