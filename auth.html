@@ -1,11 +1,38 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Account | Sir Pee CBT</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="auth.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Account | Sir Pee CBT</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="auth.css">
+  <style>
+    .login-brand-logo {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto 22px;
+      text-align: center;
+    }
+    .login-brand-logo img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 330px;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+    .student-login-logo { max-width: 390px; margin-bottom: 18px; }
+    .admin-login-logo { max-width: 390px; margin-bottom: 20px; }
+    @media (max-width: 600px) {
+      .login-brand-logo { max-width: 290px; margin-bottom: 14px; }
+      .login-brand-logo img { max-height: 250px; }
+    }
+  </style>
+
+</head>
 <body>
 <header><a class="brand" href="index.html"><b>SP</b><span><strong>SIR PEE</strong><small>NURSING CBT PORTAL</small></span></a><a class="back-link" href="index.html">← Home</a></header>
 <main class="auth-wrap">
   <section class="auth-intro"><p class="eyebrow green">STUDENT ACCESS</p><h1>Your learning journey starts here.</h1><p>Create an account to prepare for Nursing and Midwifery CBT examinations. One account can hold separate subscriptions for each programme.</p><div class="auth-promise">🔐 Nursing and Midwifery subscriptions remain independent.</div></section>
   <section class="auth-card">
+    <div class="login-brand-logo student-login-logo">
+      <img src="sir-pee-cbt-college-ict-logo.png" alt="Cross River State College of Nursing Sciences, Obudu — Sir Pee CBT, College ICT Unit">
+    </div>
     <div class="tabs"><button id="loginTab" class="tab active">Sign in</button><button id="registerTab" class="tab">Create account</button></div>
     <form id="authForm">
       <div id="registerFields" hidden>

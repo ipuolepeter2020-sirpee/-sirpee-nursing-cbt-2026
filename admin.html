@@ -4,10 +4,30 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HOD ICT Admin | Sir Pee Nursing CBT</title>
   <link rel="stylesheet" href="admin.css">
+
   <style>
-    .forgot-link{display:block;margin-top:12px;padding:0;background:transparent;border:0;color:#087f5b;text-decoration:underline;font-weight:600;cursor:pointer}
-    .forgot-link:hover{color:#065f46}
+    .login-brand-logo {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto 22px;
+      text-align: center;
+    }
+    .login-brand-logo img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 330px;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+    .student-login-logo { max-width: 390px; margin-bottom: 18px; }
+    .admin-login-logo { max-width: 390px; margin-bottom: 20px; }
+    @media (max-width: 600px) {
+      .login-brand-logo { max-width: 290px; margin-bottom: 14px; }
+      .login-brand-logo img { max-height: 250px; }
+    }
   </style>
+
 </head>
 <body>
   <header class="topbar">
@@ -16,6 +36,9 @@
   </header>
   <main class="wrap">
     <section id="loginPanel" class="panel narrow">
+      <div class="login-brand-logo admin-login-logo">
+        <img src="sir-pee-cbt-college-ict-logo.png" alt="Cross River State College of Nursing Sciences, Obudu — Sir Pee CBT, College ICT Unit">
+      </div>
       <h1>Administrator sign in</h1>
       <p>Use the authorised HOD ICT Firebase account.</p>
       <form id="adminLogin">
@@ -23,7 +46,6 @@
         <label>Password<input id="adminPassword" type="password" required autocomplete="current-password"></label>
         <button type="submit">Sign in</button>
       </form>
-      <button type="button" id="forgotPassword" class="forgot-link">Forgot password?</button>
       <p id="loginMessage" class="message" aria-live="polite"></p>
     </section>
 
@@ -73,5 +95,4 @@
     </section>
   </main>
   <script type="module" src="admin.js"></script>
-  <script type="module" src="admin-forgot-password.js"></script>
 </body></html>

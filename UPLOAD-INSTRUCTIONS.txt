@@ -1,0 +1,20 @@
+SIR PEE CBT LOGIN LOGO UPDATE
+
+Upload these THREE files to the ROOT folder of your existing GitHub Pages repository:
+1. auth.html
+2. admin.html
+3. sir-pee-cbt-college-ict-logo.png
+
+Replace the two HTML files when GitHub asks. Keep all your existing JS, CSS,
+Firebase configuration, and other files. Do not delete or rename them.
+
+The same logo artwork will appear above:
+- Student Access / Sign In / Create Account
+- HOD ICT Administrator Sign In
+
+After committing, hard-refresh the pages:
+Student: https://ipuolepeter2020-sirpee.github.io/-sirpee-nursing-cbt-2026/auth.html
+Admin:   https://ipuolepeter2020-sirpee.github.io/-sirpee-nursing-cbt-2026/admin.html
+
+If the image does not appear, confirm the PNG is in the repository root and
+the filename is exactly: sir-pee-cbt-college-ict-logo.png

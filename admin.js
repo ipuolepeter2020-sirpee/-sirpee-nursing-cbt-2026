@@ -180,3 +180,24 @@ async function importCsv(e) {
   } catch(err) { $("listMessage").textContent=friendlyError(err); }
   e.target.value="";
 }
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+document.getElementById("forgotPassword").addEventListener("click", async () => {
+  const email = document.getElementById("adminEmail").value.trim();
+
+  if (!email) {
+    alert("Please enter your administrator email first.");
+    return;
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, email);
+    alert("Password reset link sent. Check your email.");
+  } catch (error) {
+    alert(error.message);
+  }
+});
