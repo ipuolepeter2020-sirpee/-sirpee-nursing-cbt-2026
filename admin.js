@@ -1,9 +1,15 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, addDoc, getDocs, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+  sendPasswordResetEmail, signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, collection, addDoc, getDocs,
+  updateDoc, deleteDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
@@ -14,9 +20,29 @@ $("adminLogin").addEventListener("submit", async e => {
   e.preventDefault();
   $("loginMessage").textContent = "Signing in…";
   try {
-    await signInWithEmailAndPassword(auth, $("adminEmail").value.trim(), $("adminPassword").value);
+    await signInWithEmailAndPassword(auth, $("adminEmail").value.trim().toLowerCase(), $("adminPassword").value);
   } catch (err) {
     $("loginMessage").textContent = friendlyError(err);
+  }
+});
+
+$("forgotPassword")?.addEventListener("click", async () => {
+  const email = $("adminEmail").value.trim().toLowerCase();
+  if (!email) {
+    $("loginMessage").textContent = "Enter your administrator email address first.";
+    $("adminEmail").focus();
+    return;
+  }
+  const button = $("forgotPassword");
+  button.disabled = true;
+  $("loginMessage").textContent = "Sending password-reset email…";
+  try {
+    await sendPasswordResetEmail(auth, email);
+    $("loginMessage").textContent = "If the account exists, a password-reset email has been sent. Check inbox and spam folder.";
+  } catch (err) {
+    $("loginMessage").textContent = friendlyError(err);
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -29,9 +55,9 @@ onAuthStateChanged(auth, async user => {
   }
   try {
     const adminSnap = await getDoc(doc(db, "admins", user.uid));
-    if (!adminSnap.exists() || adminSnap.data().role !== "admin") {
+    if (!adminSnap.exists() || String(adminSnap.data().role || "").trim().toLowerCase() !== "admin") {
       await signOut(auth);
-      $("loginMessage").textContent = "Access denied: this account is not registered as an HOD ICT administrator.";
+      $("loginMessage").textContent = "Access denied: this Firebase account has no admins/{UID} document with role = admin.";
       return;
     }
     currentAdmin = user;
@@ -40,6 +66,7 @@ onAuthStateChanged(auth, async user => {
     $("adminIdentity").textContent = `Signed in as ${user.email}`;
     await loadQuestions();
   } catch (err) {
+    console.error("Admin verification failed:", err);
     $("loginPanel").hidden = false;
     $("dashboard").hidden = true;
     $("loginMessage").textContent = `Could not verify administrator access: ${friendlyError(err)}`;
@@ -56,7 +83,8 @@ function friendlyError(err) {
   const map = {
     "auth/invalid-credential": "Email or password is incorrect.",
     "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
-    "permission-denied": "Firestore denied this action. Check the published security rules and admin role."
+    "auth/network-request-failed": "Network error. Check your internet connection.",
+    "permission-denied": "Firestore denied this action. Check that the published rules match the portal and that your admin document has role = admin."
   };
   return map[err.code] || err.message || "An unexpected error occurred.";
 }
@@ -180,24 +208,3 @@ async function importCsv(e) {
   } catch(err) { $("listMessage").textContent=friendlyError(err); }
   e.target.value="";
 }
-import {
-  getAuth,
-  signInWithEmailAndPassword,
-  sendPasswordResetEmail,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-document.getElementById("forgotPassword").addEventListener("click", async () => {
-  const email = document.getElementById("adminEmail").value.trim();
-
-  if (!email) {
-    alert("Please enter your administrator email first.");
-    return;
-  }
-
-  try {
-    await sendPasswordResetEmail(auth, email);
-    alert("Password reset link sent. Check your email.");
-  } catch (error) {
-    alert(error.message);
-  }
-});
