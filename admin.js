@@ -80,8 +80,9 @@ $("forgotPassword").addEventListener("click", async () => {
   }
 });
 
+```javascript
 // ======================================================
-// VERIFY ADMINISTRATOR ACCOUNT
+// VERIFY ADMINISTRATOR ACCOUNT - DIAGNOSTIC VERSION
 // ======================================================
 
 onAuthStateChanged(auth, async user => {
@@ -95,25 +96,50 @@ onAuthStateChanged(auth, async user => {
     return;
   }
 
-  $("loginMessage").textContent = "Verifying administrator access...";
+  $("loginMessage").textContent =
+    "Checking administrator access...";
 
   try {
 
+    // Check the signed-in user's administrator document
     const adminReference = doc(db, "admins", user.uid);
     const adminSnapshot = await getDoc(adminReference);
 
-    if (
-      !adminSnapshot.exists() ||
-      adminSnapshot.data().role !== "admin"
-    ) {
+    // Read the document information
+    const adminExists = adminSnapshot.exists();
+
+    const adminData = adminExists
+      ? adminSnapshot.data()
+      : {};
+
+    const adminRole = adminData.role;
+
+    // Verify administrator access
+    if (!adminExists || adminRole !== "admin") {
+
+      const diagnosticMessage =
+        "ADMIN DIAGNOSTIC RESULTS\n" +
+        "Firebase Project: " + firebaseConfig.projectId + "\n" +
+        "Signed-in Email: " + user.email + "\n" +
+        "Signed-in UID: " + user.uid + "\n" +
+        "Document Path: admins/" + user.uid + "\n" +
+        "Document Exists: " + adminExists + "\n" +
+        "Role Found: " + JSON.stringify(adminRole) + "\n" +
+        "Role Data Type: " + typeof adminRole;
+
+      console.error(diagnosticMessage);
+
       await signOut(auth);
 
-      $("loginMessage").textContent =
-        "Access denied. This account is not registered as an administrator.";
+      $("loginPanel").hidden = false;
+      $("dashboard").hidden = true;
+
+      $("loginMessage").textContent = diagnosticMessage;
 
       return;
     }
 
+    // Administrator successfully verified
     currentAdmin = user;
 
     $("loginPanel").hidden = true;
@@ -126,11 +152,17 @@ onAuthStateChanged(auth, async user => {
 
   } catch (error) {
 
+    currentAdmin = null;
+
     $("loginPanel").hidden = false;
     $("dashboard").hidden = true;
 
     $("loginMessage").textContent =
-      "Administrator verification failed: " + friendlyError(error);
+      "ADMIN VERIFICATION ERROR: " +
+      error.code + " - " + error.message;
+
+    console.error("Administrator verification error:", error);
+
   }
 
 });
