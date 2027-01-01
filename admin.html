@@ -1,98 +1,118 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HOD ICT Admin | Sir Pee Nursing CBT</title>
-  <link rel="stylesheet" href="admin.css">
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sir Pee Nursing CBT — Admin Portal</title>
   <style>
-    .login-brand-logo {
-      width: 100%;
-      max-width: 430px;
-      margin: 0 auto 22px;
-      text-align: center;
-    }
-    .login-brand-logo img {
-      display: block;
-      width: 100%;
-      height: auto;
-      max-height: 330px;
-      object-fit: contain;
-      margin: 0 auto;
-    }
-    .student-login-logo { max-width: 390px; margin-bottom: 18px; }
-    .admin-login-logo { max-width: 390px; margin-bottom: 20px; }
-    @media (max-width: 600px) {
-      .login-brand-logo { max-width: 290px; margin-bottom: 14px; }
-      .login-brand-logo img { max-height: 250px; }
-    }
+    :root { font-family: Arial, sans-serif; color: #172033; background: #f3f6fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #102b50; color: white; padding: 18px 5%; }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    main { width: min(1100px, 92%); margin: 28px auto; }
+    .panel { background: white; padding: 24px; border-radius: 14px; box-shadow: 0 5px 24px #102b5012; margin-bottom: 22px; }
+    h2 { margin-top: 0; }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; }
+    input, select, textarea, button { font: inherit; }
+    input, select, textarea { width: 100%; padding: 11px; border: 1px solid #ccd5e2; border-radius: 8px; }
+    textarea { min-height: 82px; resize: vertical; }
+    button { border: 0; border-radius: 8px; padding: 11px 16px; background: #1457a6; color: white; cursor: pointer; margin: 8px 6px 0 0; }
+    button.secondary { background: #52657d; }
+    button.delete { background: #b42318; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .message { min-height: 22px; color: #9b1c1c; margin-top: 10px; }
+    .muted { color: #64748b; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 650px; }
+    th, td { text-align: left; padding: 11px; border-bottom: 1px solid #e5eaf1; vertical-align: top; }
+    th { background: #f6f8fb; }
+    [hidden] { display: none !important; }
+    @media (max-width: 650px) { .grid { grid-template-columns: 1fr; } .panel { padding: 17px; } }
   </style>
-
 </head>
 <body>
-  <header class="topbar">
-    <div><strong>Sir Pee Nursing CBT</strong><span>HOD ICT Administration</span></div>
-    <a href="index.html">Student Portal</a>
-  </header>
-  <main class="wrap">
-    <section id="loginPanel" class="panel narrow">
-      <div class="login-brand-logo admin-login-logo">
-        <img src="sir-pee-cbt-college-ict-logo.png" alt="Cross River State College of Nursing Sciences, Obudu — Sir Pee CBT, College ICT Unit">
-      </div>
-      <h1>Administrator sign in</h1>
-      <p>Use the authorised HOD ICT Firebase account.</p>
+  <header><h1>Sir Pee Nursing CBT — Administration</h1></header>
+  <main>
+    <section id="loginPanel" class="panel">
+      <h2>Administrator Login</h2>
+      <p class="muted">Sign in with the administrator account already registered in Firebase Authentication.</p>
       <form id="adminLogin">
-        <label>Email<input id="adminEmail" type="email" required autocomplete="username"></label>
-        <label>Password<input id="adminPassword" type="password" required autocomplete="current-password"></label>
+        <label for="adminEmail">Email address</label>
+        <input id="adminEmail" type="email" autocomplete="username" required>
+        <label for="adminPassword">Password</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required>
         <button type="submit">Sign in</button>
+        <button type="button" id="forgotPassword" class="secondary">Reset password</button>
       </form>
-      <p id="loginMessage" class="message" aria-live="polite"></p>
+      <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
     </section>
 
     <section id="dashboard" hidden>
-      <div class="welcome panel">
-        <div><h1>Question Bank Manager</h1><p id="adminIdentity">Checking administrator access…</p></div>
-        <button id="signOut" class="secondary">Sign out</button>
+      <div class="panel">
+        <h2>Admin Dashboard</h2>
+        <p id="adminIdentity" class="muted"></p>
+        <button type="button" id="signOut" class="secondary">Sign out</button>
       </div>
-      <div class="notice"><strong>Important:</strong> This dashboard stores questions in Firestore. Students cannot read these question-bank documents directly. Paid delivery and payment verification still require a trusted backend before launch.</div>
-      <section class="panel">
-        <h2>Add a question</h2>
-        <form id="questionForm">
-          <input type="hidden" id="questionId">
-          <div class="grid">
-            <label>Category<select id="category" required><option value="nursing">Nursing</option><option value="midwifery">Midwifery</option></select></label>
-            <label>Question type<select id="questionType"><option value="single">Single best answer (A–D)</option></select></label>
-          </div>
-          <label>Question / stem<textarea id="stem" rows="3" required></textarea></label>
-          <div class="grid options">
-            <label>Option A<input id="optionA" required></label>
-            <label>Option B<input id="optionB" required></label>
-            <label>Option C<input id="optionC" required></label>
-            <label>Option D<input id="optionD" required></label>
-          </div>
-          <div class="grid">
-            <label>Correct option<select id="correctAnswer"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
-            <label>Topic / unit<input id="topic" placeholder="e.g. Maternal and child health"></label>
-          </div>
-          <label>Explanation / rationale<textarea id="explanation" rows="3" placeholder="Explain why the answer is correct."></textarea></label>
-          <div class="actions"><button type="submit" id="saveQuestion">Save question</button><button type="button" id="clearForm" class="secondary">Clear form</button></div>
-          <p id="formMessage" class="message" aria-live="polite"></p>
-        </form>
-      </section>
 
-      <section class="panel">
-        <div class="section-head"><div><h2>Question bank</h2><p>Manage Nursing and Midwifery independently.</p></div>
-          <label class="compact">Show category<select id="filterCategory"><option value="nursing">Nursing</option><option value="midwifery">Midwifery</option></select></label>
+      <div class="panel">
+        <h2>Add or Edit a Question</h2>
+        <form id="questionForm">
+          <input id="questionId" type="hidden">
+          <div class="grid">
+            <div>
+              <label for="category">Question category</label>
+              <select id="category" required>
+                <option value="nursing">Nursing</option>
+                <option value="midwifery">Midwifery</option>
+              </select>
+            </div>
+            <div>
+              <label for="topic">Topic</label>
+              <input id="topic" type="text" placeholder="e.g. Anatomy">
+            </div>
+          </div>
+          <label for="stem">Question</label>
+          <textarea id="stem" required></textarea>
+          <div class="grid">
+            <div><label for="optionA">Option A</label><input id="optionA" required></div>
+            <div><label for="optionB">Option B</label><input id="optionB" required></div>
+            <div><label for="optionC">Option C</label><input id="optionC" required></div>
+            <div><label for="optionD">Option D</label><input id="optionD" required></div>
+          </div>
+          <label for="correctAnswer">Correct answer</label>
+          <select id="correctAnswer" required>
+            <option value="A">A</option><option value="B">B</option>
+            <option value="C">C</option><option value="D">D</option>
+          </select>
+          <label for="explanation">Explanation (optional)</label>
+          <textarea id="explanation"></textarea>
+          <button id="saveQuestion" type="submit">Save question</button>
+          <button id="clearForm" type="button" class="secondary">Clear form</button>
+          <p id="formMessage" class="message" role="status"></p>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Question Bank</h2>
+        <label for="filterCategory">Show category</label>
+        <select id="filterCategory">
+          <option value="nursing">Nursing</option>
+          <option value="midwifery">Midwifery</option>
+        </select>
+        <label for="csvFile">Import questions from CSV</label>
+        <input id="csvFile" type="file" accept=".csv,text/csv">
+        <p class="muted">CSV columns required: stem, optionA, optionB, optionC, optionD, correctAnswer. Optional: topic, explanation.</p>
+        <p id="listMessage" class="message" role="status"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Question</th><th>Answer</th><th>Topic</th><th>Actions</th></tr></thead>
+            <tbody id="questionRows"></tbody>
+          </table>
         </div>
-        <div class="import-row">
-          <label class="file-label">Import CSV<input id="csvFile" type="file" accept=".csv,text/csv"></label>
-          <a href="question-bank-template.csv" download>Download CSV template</a>
-        </div>
-        <p class="hint">CSV columns: stem, optionA, optionB, optionC, optionD, correctAnswer, topic, explanation. Use A, B, C or D in correctAnswer.</p>
-        <p id="listMessage" class="message" aria-live="polite">Loading questions…</p>
-        <div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Correct</th><th>Topic</th><th>Actions</th></tr></thead><tbody id="questionRows"></tbody></table></div>
-      </section>
+      </div>
     </section>
   </main>
-  <script type="module" src="admin.js"></script>
-</body></html>
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

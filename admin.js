@@ -1,210 +1,708 @@
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+// ======================================================
+// SIR PEE NURSING CBT PORTAL - ADMIN JAVASCRIPT
+// Firebase Authentication and Question Management
+// ======================================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-  sendPasswordResetEmail, signOut
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
 import {
-  getFirestore, doc, getDoc, collection, addDoc, getDocs,
-  updateDoc, deleteDoc, serverTimestamp
+  getFirestore,
+  doc,
+  getDoc,
+  collection,
+  addDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
 import { firebaseConfig } from "./firebase-config.js";
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+// INITIALIZE FIREBASE
+const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
 const $ = id => document.getElementById(id);
+
 let currentAdmin = null;
 let loadedQuestions = [];
 
-$("adminLogin").addEventListener("submit", async e => {
-  e.preventDefault();
-  $("loginMessage").textContent = "Signing in…";
+// ======================================================
+// ADMIN LOGIN
+// ======================================================
+
+$("adminLogin").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const email = $("adminEmail").value.trim();
+  const password = $("adminPassword").value;
+
+  $("loginMessage").textContent = "Signing in...";
+
   try {
-    await signInWithEmailAndPassword(auth, $("adminEmail").value.trim().toLowerCase(), $("adminPassword").value);
-  } catch (err) {
-    $("loginMessage").textContent = friendlyError(err);
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    $("loginMessage").textContent = friendlyError(error);
   }
 });
 
-$("forgotPassword")?.addEventListener("click", async () => {
-  const email = $("adminEmail").value.trim().toLowerCase();
+// ======================================================
+// FORGOT PASSWORD
+// ======================================================
+
+$("forgotPassword").addEventListener("click", async () => {
+  const email = $("adminEmail").value.trim();
+
   if (!email) {
-    $("loginMessage").textContent = "Enter your administrator email address first.";
-    $("adminEmail").focus();
+    $("loginMessage").textContent =
+      "Please enter your administrator email address first.";
     return;
   }
-  const button = $("forgotPassword");
-  button.disabled = true;
-  $("loginMessage").textContent = "Sending password-reset email…";
+
   try {
     await sendPasswordResetEmail(auth, email);
-    $("loginMessage").textContent = "If the account exists, a password-reset email has been sent. Check inbox and spam folder.";
-  } catch (err) {
-    $("loginMessage").textContent = friendlyError(err);
-  } finally {
-    button.disabled = false;
+
+    $("loginMessage").textContent =
+      "Password reset link sent. Please check your email.";
+
+  } catch (error) {
+    $("loginMessage").textContent = friendlyError(error);
   }
 });
+
+// ======================================================
+// VERIFY ADMINISTRATOR ACCOUNT
+// ======================================================
 
 onAuthStateChanged(auth, async user => {
+
   if (!user) {
     currentAdmin = null;
+
     $("loginPanel").hidden = false;
     $("dashboard").hidden = true;
+
     return;
   }
+
+  $("loginMessage").textContent = "Verifying administrator access...";
+
   try {
-    const adminSnap = await getDoc(doc(db, "admins", user.uid));
-    if (!adminSnap.exists() || String(adminSnap.data().role || "").trim().toLowerCase() !== "admin") {
+
+    const adminReference = doc(db, "admins", user.uid);
+    const adminSnapshot = await getDoc(adminReference);
+
+    if (
+      !adminSnapshot.exists() ||
+      adminSnapshot.data().role !== "admin"
+    ) {
       await signOut(auth);
-      $("loginMessage").textContent = "Access denied: this Firebase account has no admins/{UID} document with role = admin.";
+
+      $("loginMessage").textContent =
+        "Access denied. This account is not registered as an administrator.";
+
       return;
     }
+
     currentAdmin = user;
+
     $("loginPanel").hidden = true;
     $("dashboard").hidden = false;
-    $("adminIdentity").textContent = `Signed in as ${user.email}`;
+
+    $("adminIdentity").textContent =
+      "Signed in as: " + user.email;
+
     await loadQuestions();
-  } catch (err) {
-    console.error("Admin verification failed:", err);
+
+  } catch (error) {
+
     $("loginPanel").hidden = false;
     $("dashboard").hidden = true;
-    $("loginMessage").textContent = `Could not verify administrator access: ${friendlyError(err)}`;
+
+    $("loginMessage").textContent =
+      "Administrator verification failed: " + friendlyError(error);
   }
+
 });
 
-$("signOut").addEventListener("click", () => signOut(auth));
+// ======================================================
+// LOGOUT
+// ======================================================
+
+$("signOut").addEventListener("click", async () => {
+
+  try {
+    await signOut(auth);
+    $("loginMessage").textContent = "You have signed out.";
+
+  } catch (error) {
+    alert(friendlyError(error));
+  }
+
+});
+
+// ======================================================
+// EVENT LISTENERS
+// ======================================================
+
 $("filterCategory").addEventListener("change", loadQuestions);
-$("clearForm").addEventListener("click", clearForm);
+
+$("clearForm").addEventListener("click", () => clearForm());
+
 $("questionForm").addEventListener("submit", saveQuestion);
+
 $("csvFile").addEventListener("change", importCsv);
 
-function friendlyError(err) {
-  const map = {
-    "auth/invalid-credential": "Email or password is incorrect.",
-    "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
-    "auth/network-request-failed": "Network error. Check your internet connection.",
-    "permission-denied": "Firestore denied this action. Check that the published rules match the portal and that your admin document has role = admin."
+// ======================================================
+// ERROR MESSAGES
+// ======================================================
+
+function friendlyError(error) {
+
+  const messages = {
+    "auth/invalid-credential":
+      "Incorrect email or password.",
+
+    "auth/user-not-found":
+      "No account was found with this email.",
+
+    "auth/wrong-password":
+      "Incorrect password.",
+
+    "auth/too-many-requests":
+      "Too many attempts. Please wait and try again.",
+
+    "auth/network-request-failed":
+      "Network problem. Check your internet connection.",
+
+    "permission-denied":
+      "Permission denied. Check your Firestore security rules and administrator access."
   };
-  return map[err.code] || err.message || "An unexpected error occurred.";
+
+  return messages[error.code] ||
+    error.message ||
+    "An unexpected error occurred.";
 }
+
+// ======================================================
+// QUESTION BANK REFERENCE
+// ======================================================
+
 function categoryRef(category) {
-  return collection(db, "questionBanks", category, "questions");
+
+  return collection(
+    db,
+    "questionBanks",
+    category,
+    "questions"
+  );
+
 }
+
+// ======================================================
+// LOAD QUESTIONS
+// ======================================================
+
 async function loadQuestions() {
-  $("listMessage").textContent = "Loading questions…";
+
+  $("listMessage").textContent = "Loading questions...";
   $("questionRows").innerHTML = "";
+
   try {
-    const category = $("filterCategory").value;
-    const snap = await getDocs(categoryRef(category));
-    loadedQuestions = snap.docs.map(d => ({id:d.id, ...d.data()}));
-    $("listMessage").textContent = `${loadedQuestions.length} ${category} question(s) found.`;
-    $("questionRows").innerHTML = loadedQuestions.map((q,i) => `
-      <tr><td>${i+1}</td><td>${escapeHtml(q.stem || "")}</td><td>${escapeHtml(q.correctAnswer || "")}</td><td>${escapeHtml(q.topic || "")}</td>
-      <td><div class="row-actions"><button data-edit="${q.id}">Edit</button><button class="delete" data-delete="${q.id}">Delete</button></div></td></tr>`).join("");
-    document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => editQuestion(b.dataset.edit)));
-    document.querySelectorAll("[data-delete]").forEach(b => b.addEventListener("click", () => removeQuestion(b.dataset.delete)));
-  } catch (err) {
-    $("listMessage").textContent = friendlyError(err);
+
+    const selectedCategory = $("filterCategory").value;
+
+    const categories = selectedCategory
+      ? [selectedCategory]
+      : ["nursing", "midwifery"];
+
+    loadedQuestions = [];
+
+    for (const category of categories) {
+
+      const snapshot = await getDocs(categoryRef(category));
+
+      snapshot.forEach(question => {
+
+        loadedQuestions.push({
+          id: question.id,
+          category,
+          ...question.data()
+        });
+
+      });
+
+    }
+
+    $("listMessage").textContent =
+      loadedQuestions.length + " question(s) found.";
+
+    $("questionRows").innerHTML = loadedQuestions.map(question => `
+
+      <tr>
+
+        <td>${escapeHtml(question.stem || "")}</td>
+
+        <td>${escapeHtml(question.category)}</td>
+
+        <td>${escapeHtml(question.topic || "")}</td>
+
+        <td>
+          <button type="button" data-edit="${question.id}"
+            data-category="${question.category}">
+            Edit
+          </button>
+
+          <button type="button" class="danger"
+            data-delete="${question.id}"
+            data-category="${question.category}">
+            Delete
+          </button>
+        </td>
+
+      </tr>
+
+    `).join("");
+
+    document.querySelectorAll("[data-edit]").forEach(button => {
+
+      button.addEventListener("click", () => {
+        editQuestion(
+          button.dataset.edit,
+          button.dataset.category
+        );
+      });
+
+    });
+
+    document.querySelectorAll("[data-delete]").forEach(button => {
+
+      button.addEventListener("click", () => {
+        removeQuestion(
+          button.dataset.delete,
+          button.dataset.category
+        );
+      });
+
+    });
+
+  } catch (error) {
+
+    $("listMessage").textContent = friendlyError(error);
+
   }
+
 }
-async function saveQuestion(e) {
-  e.preventDefault();
-  if (!currentAdmin) return;
-  const category = $("category").value;
-  const payload = {
-    stem: $("stem").value.trim(),
-    options: {A:$("optionA").value.trim(),B:$("optionB").value.trim(),C:$("optionC").value.trim(),D:$("optionD").value.trim()},
-    correctAnswer: $("correctAnswer").value,
-    topic: $("topic").value.trim(),
-    explanation: $("explanation").value.trim(),
-    updatedAt: serverTimestamp(),
-    updatedBy: currentAdmin.uid
-  };
-  if (!payload.stem || Object.values(payload.options).some(v => !v)) {
-    $("formMessage").textContent = "Enter the question and all four options.";
+
+// ======================================================
+// SAVE OR UPDATE QUESTION
+// ======================================================
+
+async function saveQuestion(event) {
+
+  event.preventDefault();
+
+  if (!currentAdmin) {
+    $("formMessage").textContent =
+      "Please sign in as an administrator first.";
     return;
   }
-  try {
-    const id = $("questionId").value;
-    if (id) await updateDoc(doc(db,"questionBanks",category,"questions",id), payload);
-    else await addDoc(categoryRef(category), {...payload, createdAt:serverTimestamp(), createdBy:currentAdmin.uid});
-    $("formMessage").textContent = "Question saved successfully.";
-    clearForm(false);
-    $("filterCategory").value = category;
-    await loadQuestions();
-  } catch (err) { $("formMessage").textContent = friendlyError(err); }
-}
-function editQuestion(id) {
-  const q = loadedQuestions.find(x => x.id === id);
-  if (!q) return;
-  $("category").value = $("filterCategory").value;
-  $("questionId").value = id;
-  $("stem").value = q.stem || "";
-  ["A","B","C","D"].forEach(k => $("option"+k).value = q.options?.[k] || "");
-  $("correctAnswer").value = q.correctAnswer || "A";
-  $("topic").value = q.topic || "";
-  $("explanation").value = q.explanation || "";
-  $("saveQuestion").textContent = "Update question";
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-async function removeQuestion(id) {
-  if (!confirm("Delete this question permanently?")) return;
-  try {
-    await deleteDoc(doc(db,"questionBanks",$("filterCategory").value,"questions",id));
-    await loadQuestions();
-  } catch (err) { $("listMessage").textContent = friendlyError(err); }
-}
-function clearForm(clearMessage=true) {
-  $("questionForm").reset();
-  $("questionId").value = "";
-  $("saveQuestion").textContent = "Save question";
-  if (clearMessage) $("formMessage").textContent = "";
-}
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function parseCsv(text) {
-  const rows=[]; let row=[], field="", quoted=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i], n=text[i+1];
-    if(c === '"' && quoted && n === '"'){field+='"';i++;}
-    else if(c === '"'){quoted=!quoted;}
-    else if(c === ',' && !quoted){row.push(field);field="";}
-    else if((c === '\n' || c === '\r') && !quoted){
-      if(c === '\r' && n === '\n') i++;
-      row.push(field); if(row.some(v=>v.trim())) rows.push(row);
-      row=[];field="";
-    } else field+=c;
+
+  const category = $("category").value;
+
+  if (!["nursing", "midwifery"].includes(category)) {
+    $("formMessage").textContent =
+      "Please select Nursing or Midwifery.";
+    return;
   }
-  row.push(field); if(row.some(v=>v.trim())) rows.push(row);
-  return rows;
-}
-async function importCsv(e) {
-  const file=e.target.files[0]; if(!file) return;
+
+  const payload = {
+
+    stem: $("stem").value.trim(),
+
+    options: {
+      A: $("optionA").value.trim(),
+      B: $("optionB").value.trim(),
+      C: $("optionC").value.trim(),
+      D: $("optionD").value.trim()
+    },
+
+    correctAnswer: $("correctAnswer").value,
+
+    topic: $("topic").value.trim(),
+
+    explanation: $("explanation").value.trim(),
+
+    updatedAt: serverTimestamp(),
+
+    updatedBy: currentAdmin.uid
+
+  };
+
+  if (
+    !payload.stem ||
+    Object.values(payload.options).some(value => !value)
+  ) {
+
+    $("formMessage").textContent =
+      "Enter the question and all four options.";
+
+    return;
+  }
+
   try {
-    const rows=parseCsv(await file.text());
-    const headers=rows.shift().map(h=>h.trim());
-    const required=["stem","optionA","optionB","optionC","optionD","correctAnswer"];
-    if(!required.every(h=>headers.includes(h))) throw new Error("CSV headers are missing. Download and use the template.");
-    const category=$("filterCategory").value;
-    let count=0;
-    for(const row of rows){
-      const item=Object.fromEntries(headers.map((h,i)=>[h,(row[i]||"").trim()]));
-      if(!item.stem || !["A","B","C","D"].includes(item.correctAnswer.toUpperCase())) continue;
-      await addDoc(categoryRef(category),{
-        stem:item.stem,
-        options:{A:item.optionA,B:item.optionB,C:item.optionC,D:item.optionD},
-        correctAnswer:item.correctAnswer.toUpperCase(),
-        topic:item.topic||"",
-        explanation:item.explanation||"",
-        createdAt:serverTimestamp(),updatedAt:serverTimestamp(),
-        createdBy:currentAdmin.uid,updatedBy:currentAdmin.uid
+
+    const questionId = $("questionId").value;
+
+    if (questionId) {
+
+      await updateDoc(
+        doc(db, "questionBanks", category, "questions", questionId),
+        payload
+      );
+
+      $("formMessage").textContent =
+        "Question updated successfully.";
+
+    } else {
+
+      await addDoc(categoryRef(category), {
+
+        ...payload,
+
+        createdAt: serverTimestamp(),
+
+        createdBy: currentAdmin.uid
+
       });
-      count++;
+
+      $("formMessage").textContent =
+        "Question saved successfully.";
+
     }
-    $("listMessage").textContent=`Imported ${count} question(s) into ${category}.`;
+
+    clearForm(false);
+
+    $("filterCategory").value = category;
+
     await loadQuestions();
-  } catch(err) { $("listMessage").textContent=friendlyError(err); }
-  e.target.value="";
+
+  } catch (error) {
+
+    $("formMessage").textContent = friendlyError(error);
+
+  }
+
+}
+
+// ======================================================
+// EDIT QUESTION
+// ======================================================
+
+function editQuestion(id, category) {
+
+  const question = loadedQuestions.find(
+    item => item.id === id && item.category === category
+  );
+
+  if (!question) return;
+
+  $("category").value = category;
+
+  $("questionId").value = id;
+
+  $("stem").value = question.stem || "";
+
+  ["A", "B", "C", "D"].forEach(letter => {
+
+    $("option" + letter).value =
+      question.options?.[letter] || "";
+
+  });
+
+  $("correctAnswer").value =
+    question.correctAnswer || "";
+
+  $("topic").value = question.topic || "";
+
+  $("explanation").value =
+    question.explanation || "";
+
+  $("saveQuestion").textContent = "Update Question";
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+}
+
+// ======================================================
+// DELETE QUESTION
+// ======================================================
+
+async function removeQuestion(id, category) {
+
+  const confirmed = confirm(
+    "Are you sure you want to delete this question?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+
+    await deleteDoc(
+      doc(db, "questionBanks", category, "questions", id)
+    );
+
+    $("listMessage").textContent =
+      "Question deleted successfully.";
+
+    await loadQuestions();
+
+  } catch (error) {
+
+    $("listMessage").textContent = friendlyError(error);
+
+  }
+
+}
+
+// ======================================================
+// CLEAR FORM
+// ======================================================
+
+function clearForm(clearMessage = true) {
+
+  $("questionForm").reset();
+
+  $("questionId").value = "";
+
+  $("saveQuestion").textContent = "Save Question";
+
+  if (clearMessage) {
+    $("formMessage").textContent = "";
+  }
+
+}
+
+// ======================================================
+// PROTECT HTML OUTPUT
+// ======================================================
+
+function escapeHtml(value) {
+
+  return String(value).replace(/[&<>"']/g, character => ({
+
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+
+  })[character]);
+
+}
+
+// ======================================================
+// CSV READER
+// ======================================================
+
+function parseCsv(text) {
+
+  const rows = [];
+
+  let row = [];
+  let field = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+
+    const character = text[i];
+    const next = text[i + 1];
+
+    if (character === '"' && quoted && next === '"') {
+
+      field += '"';
+      i++;
+
+    } else if (character === '"') {
+
+      quoted = !quoted;
+
+    } else if (character === "," && !quoted) {
+
+      row.push(field);
+      field = "";
+
+    } else if (
+      (character === "\n" || character === "\r") &&
+      !quoted
+    ) {
+
+      if (character === "\r" && next === "\n") i++;
+
+      row.push(field);
+
+      if (row.some(value => value.trim())) {
+        rows.push(row);
+      }
+
+      row = [];
+      field = "";
+
+    } else {
+
+      field += character;
+
+    }
+
+  }
+
+  row.push(field);
+
+  if (row.some(value => value.trim())) {
+    rows.push(row);
+  }
+
+  return rows;
+
+}
+
+// ======================================================
+// IMPORT QUESTIONS FROM CSV
+// ======================================================
+
+async function importCsv(event) {
+
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  if (!currentAdmin) {
+    $("listMessage").textContent =
+      "Please sign in as administrator first.";
+    event.target.value = "";
+    return;
+  }
+
+  const category = $("filterCategory").value;
+
+  if (!["nursing", "midwifery"].includes(category)) {
+
+    $("listMessage").textContent =
+      "Select Nursing or Midwifery in the question bank filter before importing.";
+
+    event.target.value = "";
+    return;
+
+  }
+
+  try {
+
+    const rows = parseCsv(await file.text());
+
+    if (!rows.length) {
+      throw new Error("The CSV file is empty.");
+    }
+
+    const headers = rows.shift().map(header =>
+      header.trim().replace(/^\uFEFF/, "")
+    );
+
+    const required = [
+      "stem",
+      "optionA",
+      "optionB",
+      "optionC",
+      "optionD",
+      "correctAnswer"
+    ];
+
+    if (!required.every(header => headers.includes(header))) {
+
+      throw new Error(
+        "CSV headers must include: stem, optionA, optionB, optionC, optionD, correctAnswer."
+      );
+
+    }
+
+    let count = 0;
+
+    for (const row of rows) {
+
+      const item = Object.fromEntries(
+        headers.map((header, index) => [
+          header,
+          (row[index] || "").trim()
+        ])
+      );
+
+      const answer = item.correctAnswer.toUpperCase();
+
+      if (
+        !item.stem ||
+        !["A", "B", "C", "D"].includes(answer) ||
+        !item.optionA ||
+        !item.optionB ||
+        !item.optionC ||
+        !item.optionD
+      ) {
+        continue;
+      }
+
+      await addDoc(categoryRef(category), {
+
+        stem: item.stem,
+
+        options: {
+          A: item.optionA,
+          B: item.optionB,
+          C: item.optionC,
+          D: item.optionD
+        },
+
+        correctAnswer: answer,
+
+        topic: item.topic || "",
+
+        explanation: item.explanation || "",
+
+        createdAt: serverTimestamp(),
+
+        updatedAt: serverTimestamp(),
+
+        createdBy: currentAdmin.uid,
+
+        updatedBy: currentAdmin.uid
+
+      });
+
+      count++;
+
+    }
+
+    $("listMessage").textContent =
+      `Successfully imported ${count} question(s) into ${category}.`;
+
+    await loadQuestions();
+
+  } catch (error) {
+
+    $("listMessage").textContent = friendlyError(error);
+
+  }
+
+  event.target.value = "";
+
 }
