@@ -1,0 +1,53 @@
+SIR PEE NURSING CBT — ADMIN QUESTION MANAGER
+
+WHAT THIS UPDATE ADDS
+- Separate Nursing and Midwifery question-bank management.
+- Administrator email/password sign-in.
+- Admin role check against admins/{Firebase UID}, where role must equal "admin".
+- Add, edit and delete questions.
+- CSV import using question-bank-template.csv.
+- Students are denied direct reads of the question bank by the supplied Firestore rules.
+
+BEFORE UPLOADING
+1. Confirm Firebase Authentication has Email/Password enabled.
+2. Confirm the admin account is in Firebase Authentication.
+3. In Firestore, create admins/{ADMIN_AUTH_UID} with role = "admin".
+   For the existing admin account, the UID previously supplied was:
+   Oe180SNyVMRdUOs67SHS5Sd23mE3
+4. Publish firestore.rules in Firebase Console > Firestore Database > Rules.
+   IMPORTANT: Review the rules before publishing. This file replaces the old rules; keep a backup of existing rules.
+5. Upload all files in this ZIP to the ROOT of the GitHub Pages repository, replacing files with the same names.
+6. Open:
+   https://ipuolepeter2020-sirpee.github.io/-sirpee-nursing-cbt-2026/admin.html
+
+QUESTION STORAGE
+Nursing:
+questionBanks/nursing/questions/{auto-id}
+
+Midwifery:
+questionBanks/midwifery/questions/{auto-id}
+
+Each question stores:
+- stem
+- options (A, B, C, D)
+- correctAnswer (A, B, C or D)
+- topic
+- explanation
+- createdAt / updatedAt
+- createdBy / updatedBy
+
+CSV IMPORT
+Use question-bank-template.csv. Choose the category in the dashboard first, then import the CSV.
+Required headers:
+stem, optionA, optionB, optionC, optionD, correctAnswer
+Optional:
+topic, explanation
+For CSV values containing commas, surround the value with double quotes.
+
+IMPORTANT SECURITY / PRODUCTION LIMITATIONS
+- The question manager is an admin-only authoring interface. It does not yet deliver paid questions to students.
+- Do not make question-bank reads public. The answer key is stored with each question, so delivering paid questions safely requires a trusted server/backend that checks the student's category-specific subscription before sending questions.
+- Payment verification, subscription expiry enforcement, automated receipts, and student result reporting are not implemented in this stage.
+- Do not put Paystack secret keys or Firebase service-account credentials in HTML or JavaScript.
+- Student sign-up should create status "pending" under the rules supplied here. If the current auth.js still writes status "active", change that value to "pending" before publishing these rules.
+- The current student login proposal is email + password. This has not yet been confirmed as the final login preference.

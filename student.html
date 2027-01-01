@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Dashboard | Sir Pee CBT</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="student.css"></head>
+<body><header><a class="brand" href="index.html"><b>SP</b><span><strong>SIR PEE</strong><small>NURSING CBT PORTAL</small></span></a><button class="logout" id="logoutBtn">Sign out</button></header>
+<main class="student-main"><p class="eyebrow green">STUDENT DASHBOARD</p><h1>Welcome, <span id="studentName">Student</span></h1><p class="sub">Choose a programme to practise or review its subscription.</p>
+<div class="student-grid">
+<article class="student-card"><span class="badge">N</span><h2>Nursing CBT</h2><p>10 free repeatable questions. Full question bank and mock exams require a Nursing subscription.</p><a class="button gold" href="cbt.html?category=nursing">Practise Nursing →</a><div class="sub-status" id="nursingStatus">Subscription status: checking…</div></article>
+<article class="student-card"><span class="badge pink">M</span><h2>Midwifery CBT</h2><p>10 free repeatable questions. Full question bank and mock exams require a Midwifery subscription.</p><a class="button gold" href="cbt.html?category=midwifery">Practise Midwifery →</a><div class="sub-status" id="midwiferyStatus">Subscription status: checking…</div></article>
+</div><div class="separate">🔐 A Nursing subscription never unlocks Midwifery. A Midwifery subscription never unlocks Nursing.</div><p class="dashboard-note">Subscription records and secure paid-question access will be activated after the payment backend is configured.</p></main>
+<script type="module" src="student.js"></script></body></html>

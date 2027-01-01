@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Free CBT Practice | Sir Pee</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="cbt.css">
+</head>
+<body>
+<header><a class="brand" href="index.html"><b>SP</b><span><strong>SIR PEE</strong><small>NURSING CBT PORTAL</small></span></a><a class="back-link" href="index.html">← Back to portal</a></header>
+<main class="cbt-main">
+  <div class="cbt-head"><p class="eyebrow green">FREE PRACTICE • 10 QUESTIONS</p><h1 id="categoryTitle">Nursing CBT</h1><p id="categoryIntro">Practise at your own pace. You can repeat these free questions whenever you log in.</p></div>
+  <div class="mode-row"><button class="mode active" id="practiceMode">Practice Mode</button><button class="mode" id="examMode">Examination Mode</button><span class="timer" id="timer" hidden>30:00</span></div>
+  <section class="question-panel" id="quizPanel">
+    <div class="question-meta"><span id="questionCount">Question 1 of 10</span><span class="free-label">FREE SET</span></div>
+    <div class="progress"><span id="progressBar"></span></div>
+    <h2 id="questionText">Loading question…</h2>
+    <div id="options" class="options"></div>
+    <div id="rationale" class="rationale" hidden></div>
+    <div class="quiz-controls"><button class="secondary" id="previousBtn" disabled>← Previous</button><button class="button gold" id="nextBtn">Next question →</button><button class="button gold" id="submitBtn" hidden>Submit examination</button></div>
+  </section>
+  <section class="result-panel" id="resultPanel" hidden><p class="eyebrow green">PRACTICE SUMMARY</p><h2 id="resultTitle">Your result</h2><p id="resultScore"></p><div id="reviewList"></div><button class="button gold" id="retryBtn">Practise these questions again</button><a class="secondary link-button" href="index.html">Return to portal</a></section>
+  <aside class="access-note"><b>🔐 Need the full question bank?</b><p>The 10 questions on this page are free and repeatable. Full question banks and mock examinations will require a subscription to this category only.</p><div class="price-pills"><span>1 month: <b>₦3,000</b></span><span>3 months: <b>₦7,000</b></span></div><small>Subscription payment and account activation are not connected in this prototype yet.</small></aside>
+</main>
+<script type="module" src="cbt.js"></script>
+</body></html>

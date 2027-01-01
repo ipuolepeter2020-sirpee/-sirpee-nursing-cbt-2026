@@ -1,38 +1,71 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Sir Pee Nursing CBT administrator portal">
-  <title>Sir Pee Nursing CBT | HOD ICT Admin</title>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HOD ICT Admin | Sir Pee Nursing CBT</title>
   <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-  <header class="topbar"><div class="brand"><div class="logo">SP</div><div><b>SIR PEE NURSING CBT</b><small>HOD ICT Administration Portal</small></div></div><span id="connection" class="status">Connecting…</span></header>
+  <header class="topbar">
+    <div><strong>Sir Pee Nursing CBT</strong><span>HOD ICT Administration</span></div>
+    <a href="index.html">Student Portal</a>
+  </header>
   <main class="wrap">
-    <section id="loginPanel" class="card login-card">
-      <p class="eyebrow">RESTRICTED ACCESS</p><h1>Administrator Login</h1><p class="muted">Sign in with the HOD ICT Firebase administrator account.</p>
-      <form id="loginForm"><label>Email address<input id="email" type="email" autocomplete="username" required placeholder="Administrator email"></label><label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="Password"></label><button class="btn primary" type="submit">Sign in securely</button><p class="forgot-wrap"><button id="forgotPasswordBtn" class="text-button" type="button">Forgot password?</button></p><p id="loginError" class="error" role="alert"></p></form>
+    <section id="loginPanel" class="panel narrow">
+      <h1>Administrator sign in</h1>
+      <p>Use the authorised HOD ICT Firebase account.</p>
+      <form id="adminLogin">
+        <label>Email<input id="adminEmail" type="email" required autocomplete="username"></label>
+        <label>Password<input id="adminPassword" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="loginMessage" class="message" aria-live="polite"></p>
     </section>
-    <section id="dashboard" class="hidden">
-      <div class="welcome"><div><p class="eyebrow">ADMINISTRATION</p><h1>CBT Control Centre</h1><p class="muted">Manage question banks and student registration records.</p></div><button id="logoutBtn" class="btn outline">Sign out</button></div>
-      <div class="stats"><article class="card stat"><span>Question records</span><strong id="questionCount">—</strong></article><article class="card stat"><span>Student records</span><strong id="studentCount">—</strong></article><article class="card stat"><span>Signed in as</span><strong id="adminEmail" class="email-stat">—</strong></article></div>
-      <div class="grid">
-        <section class="card"><div class="section-head"><div><p class="eyebrow">QUESTION BANK</p><h2>Upload questions from Excel</h2></div><span class="pill">.xlsx / .xls / .csv</span></div>
-          <p class="muted">Use the supplied question template. Required columns: Question ID, Subject/Course, Question, Option A, Option B, Option C, Option D, Correct Answer, Rationale.</p>
-          <label class="file-label">Choose question file<input id="questionFile" type="file" accept=".xlsx,.xls,.csv"></label><button id="uploadQuestions" class="btn primary">Validate & upload questions</button><p id="questionMessage" class="message" aria-live="polite"></p>
-          <a class="text-link" href="Nursing_CBT_Question_Upload_Template.xlsx" download>Download question upload template</a>
-        </section>
-        <section class="card"><div class="section-head"><div><p class="eyebrow">STUDENT REGISTER</p><h2>Upload student records</h2></div><span class="pill">.xlsx / .xls / .csv</span></div>
-          <p class="muted">Use only the two required columns: Student Name and Registration Number. Registration numbers must be unique.</p>
-          <label class="file-label">Choose student file<input id="studentFile" type="file" accept=".xlsx,.xls,.csv"></label><button id="uploadStudents" class="btn primary">Validate & upload students</button><p id="studentMessage" class="message" aria-live="polite"></p>
-          <a class="text-link" href="Nursing_CBT_Student_Upload_Template.xlsx" download>Download student upload template</a>
-        </section>
+
+    <section id="dashboard" hidden>
+      <div class="welcome panel">
+        <div><h1>Question Bank Manager</h1><p id="adminIdentity">Checking administrator access…</p></div>
+        <button id="signOut" class="secondary">Sign out</button>
       </div>
-      <section class="card notice"><b>Important security and examination note</b><p>Students should not be given database write access. Registration-number-only entry is identification, not secure authentication: anyone who knows another student's number could impersonate them. Before live examinations, add a student-specific PIN or one-time access code and configure student-only read/write permissions. These uploads are administrator-only.</p></section>
-      <section class="card"><p class="eyebrow">NEXT DEVELOPMENT PHASE</p><h2>Examinations & reports</h2><p class="muted">The current release connects administrator login and Excel imports. The 250-question exam engine, student authentication, secure result submission and individual reports must be added and tested before a live Council-style examination.</p></section>
+      <div class="notice"><strong>Important:</strong> This dashboard stores questions in Firestore. Students cannot read these question-bank documents directly. Paid delivery and payment verification still require a trusted backend before launch.</div>
+      <section class="panel">
+        <h2>Add a question</h2>
+        <form id="questionForm">
+          <input type="hidden" id="questionId">
+          <div class="grid">
+            <label>Category<select id="category" required><option value="nursing">Nursing</option><option value="midwifery">Midwifery</option></select></label>
+            <label>Question type<select id="questionType"><option value="single">Single best answer (A–D)</option></select></label>
+          </div>
+          <label>Question / stem<textarea id="stem" rows="3" required></textarea></label>
+          <div class="grid options">
+            <label>Option A<input id="optionA" required></label>
+            <label>Option B<input id="optionB" required></label>
+            <label>Option C<input id="optionC" required></label>
+            <label>Option D<input id="optionD" required></label>
+          </div>
+          <div class="grid">
+            <label>Correct option<select id="correctAnswer"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+            <label>Topic / unit<input id="topic" placeholder="e.g. Maternal and child health"></label>
+          </div>
+          <label>Explanation / rationale<textarea id="explanation" rows="3" placeholder="Explain why the answer is correct."></textarea></label>
+          <div class="actions"><button type="submit" id="saveQuestion">Save question</button><button type="button" id="clearForm" class="secondary">Clear form</button></div>
+          <p id="formMessage" class="message" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="section-head"><div><h2>Question bank</h2><p>Manage Nursing and Midwifery independently.</p></div>
+          <label class="compact">Show category<select id="filterCategory"><option value="nursing">Nursing</option><option value="midwifery">Midwifery</option></select></label>
+        </div>
+        <div class="import-row">
+          <label class="file-label">Import CSV<input id="csvFile" type="file" accept=".csv,text/csv"></label>
+          <a href="question-bank-template.csv" download>Download CSV template</a>
+        </div>
+        <p class="hint">CSV columns: stem, optionA, optionB, optionC, optionD, correctAnswer, topic, explanation. Use A, B, C or D in correctAnswer.</p>
+        <p id="listMessage" class="message" aria-live="polite">Loading questions…</p>
+        <div class="table-wrap"><table><thead><tr><th>#</th><th>Question</th><th>Correct</th><th>Topic</th><th>Actions</th></tr></thead><tbody id="questionRows"></tbody></table></div>
+      </section>
     </section>
   </main>
-  <footer>Sir Pee Nursing CBT • Use approved questions and verify all examination settings before deployment.</footer>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script type="module" src="admin.js"></script>
 </body></html>

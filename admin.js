@@ -1,283 +1,182 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-  sendPasswordResetEmail, signOut
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {
-  getFirestore, doc, getDoc, collection, writeBatch, getCountFromServer
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js';
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, addDoc, getDocs, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
+let currentAdmin = null;
+let loadedQuestions = [];
 
-const loginPanel = $('loginPanel');
-const dashboard = $('dashboard');
-
-$('connection').textContent = `Firebase project: ${firebaseConfig.projectId}`;
-
-$('loginForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  setLoginMessage('');
+$("adminLogin").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginMessage").textContent = "Signing in…";
   try {
-    await signInWithEmailAndPassword(
-      auth,
-      $('email').value.trim(),
-      $('password').value
-    );
-    // onAuthStateChanged performs the administrator check.
-  } catch (error) {
-    console.error('[Sir Pee CBT] Firebase sign-in failed:', error);
-    setLoginMessage(friendlyAuthError(error), false);
+    await signInWithEmailAndPassword(auth, $("adminEmail").value.trim(), $("adminPassword").value);
+  } catch (err) {
+    $("loginMessage").textContent = friendlyError(err);
   }
 });
 
-$('logoutBtn').addEventListener('click', () => signOut(auth));
-
-$('forgotPasswordBtn').addEventListener('click', async () => {
-  const email = $('email').value.trim();
-  setLoginMessage('');
-  if (!email) {
-    setLoginMessage('Enter your administrator email address first, then click Forgot password?');
-    $('email').focus();
-    return;
-  }
-  try {
-    await sendPasswordResetEmail(auth, email);
-    setLoginMessage('Password-reset email sent. Check your inbox and spam folder.', true);
-  } catch (error) {
-    console.error('[Sir Pee CBT] Password reset failed:', error);
-    setLoginMessage(friendlyAuthError(error), false);
-  }
-});
-
-onAuthStateChanged(auth, async (user) => {
+onAuthStateChanged(auth, async user => {
   if (!user) {
-    loginPanel.classList.remove('hidden');
-    dashboard.classList.add('hidden');
+    currentAdmin = null;
+    $("loginPanel").hidden = false;
+    $("dashboard").hidden = true;
     return;
   }
-
-  // Show the actual UID and Firestore outcome instead of hiding both
-  // "document missing" and "wrong role" behind one generic message.
   try {
-    const adminRef = doc(db, 'admins', user.uid);
-    console.info('[Sir Pee CBT] Admin verification:', {
-      projectId: firebaseConfig.projectId,
-      authenticatedUid: user.uid,
-      adminDocumentPath: `admins/${user.uid}`
-    });
-
-    const adminSnap = await getDoc(adminRef);
-
-    if (!adminSnap.exists()) {
-      console.error('[Sir Pee CBT] Admin document not found:', {
-        projectId: firebaseConfig.projectId,
-        authenticatedUid: user.uid,
-        checkedPath: `admins/${user.uid}`
-      });
+    const adminSnap = await getDoc(doc(db, "admins", user.uid));
+    if (!adminSnap.exists() || adminSnap.data().role !== "admin") {
       await signOut(auth);
-      setLoginMessage(
-        `Administrator record not found. The signed-in UID is ${user.uid}. ` +
-        `Firestore must contain admins/${user.uid} with role = admin.`
-      );
-      loginPanel.classList.remove('hidden');
-      dashboard.classList.add('hidden');
+      $("loginMessage").textContent = "Access denied: this account is not registered as an HOD ICT administrator.";
       return;
     }
-
-    const adminData = adminSnap.data();
-    console.info('[Sir Pee CBT] Admin document found:', {
-      documentId: adminSnap.id,
-      role: adminData.role,
-      roleType: typeof adminData.role
-    });
-
-    if (adminData.role !== 'admin') {
-      await signOut(auth);
-      setLoginMessage(
-        `Administrator document was found, but its role is ${JSON.stringify(adminData.role)} ` +
-        `(${typeof adminData.role}), not the exact text "admin".`
-      );
-      loginPanel.classList.remove('hidden');
-      dashboard.classList.add('hidden');
-      return;
-    }
-
-    setLoginMessage('');
-    loginPanel.classList.add('hidden');
-    dashboard.classList.remove('hidden');
-    $('adminEmail').textContent = user.email || 'Administrator';
-    await refreshCounts();
-  } catch (error) {
-    console.error('[Sir Pee CBT] Administrator verification failed:', error);
-    loginPanel.classList.remove('hidden');
-    dashboard.classList.add('hidden');
-    setLoginMessage(
-      `Could not read the administrator record (${error.code || 'unknown error'}): ${error.message}. ` +
-      `Check Firestore Rules and network access.`
-    );
+    currentAdmin = user;
+    $("loginPanel").hidden = true;
+    $("dashboard").hidden = false;
+    $("adminIdentity").textContent = `Signed in as ${user.email}`;
+    await loadQuestions();
+  } catch (err) {
+    $("loginPanel").hidden = false;
+    $("dashboard").hidden = true;
+    $("loginMessage").textContent = `Could not verify administrator access: ${friendlyError(err)}`;
   }
 });
 
-async function refreshCounts() {
-  try {
-    const [questions, students] = await Promise.all([
-      getCountFromServer(collection(db, 'questions')),
-      getCountFromServer(collection(db, 'students'))
-    ]);
-    $('questionCount').textContent = questions.data().count;
-    $('studentCount').textContent = students.data().count;
-  } catch (error) {
-    console.warn('[Sir Pee CBT] Dashboard counts could not be loaded:', error);
-    $('questionCount').textContent = '—';
-    $('studentCount').textContent = '—';
-  }
-}
+$("signOut").addEventListener("click", () => signOut(auth));
+$("filterCategory").addEventListener("change", loadQuestions);
+$("clearForm").addEventListener("click", clearForm);
+$("questionForm").addEventListener("submit", saveQuestion);
+$("csvFile").addEventListener("change", importCsv);
 
-$('uploadQuestions').addEventListener('click', async () => {
-  const file = $('questionFile').files[0];
-  if (!file) return message('questionMessage', 'Choose an Excel or CSV file first.', false);
-  try {
-    const rows = await readSheet(file);
-    const required = [
-      'Question ID', 'Subject/Course', 'Question', 'Option A', 'Option B',
-      'Option C', 'Option D', 'Correct Answer', 'Rationale'
-    ];
-    const missing = required.filter((key) => !(key in (rows[0] || {})));
-    if (missing.length) throw new Error(`Missing column(s): ${missing.join(', ')}`);
-
-    const records = rows.map((row) => ({
-      questionId: cell(row['Question ID']),
-      subject: cell(row['Subject/Course']),
-      question: cell(row.Question),
-      options: {
-        A: cell(row['Option A']),
-        B: cell(row['Option B']),
-        C: cell(row['Option C']),
-        D: cell(row['Option D'])
-      },
-      correctAnswer: cell(row['Correct Answer']).toUpperCase(),
-      rationale: cell(row.Rationale),
-      active: true,
-      createdAt: new Date().toISOString()
-    })).filter((record) => record.questionId && record.question && record.subject);
-
-    validateQuestions(records);
-    await uploadInBatches('questions', records, (record) => record.questionId);
-    message('questionMessage', `Successfully uploaded ${records.length} question(s).`, true);
-    await refreshCounts();
-  } catch (error) {
-    message('questionMessage', error.message, false);
-  }
-});
-
-$('uploadStudents').addEventListener('click', async () => {
-  const file = $('studentFile').files[0];
-  if (!file) return message('studentMessage', 'Choose an Excel or CSV file first.', false);
-  try {
-    const rows = await readSheet(file);
-    const required = ['Student Name', 'Registration Number'];
-    const missing = required.filter((key) => !(key in (rows[0] || {})));
-    if (missing.length) throw new Error(`Missing column(s): ${missing.join(', ')}`);
-
-    const records = rows.map((row) => ({
-      name: cell(row['Student Name']),
-      registrationNumber: cell(row['Registration Number']).toUpperCase(),
-      active: true,
-      createdAt: new Date().toISOString()
-    })).filter((record) => record.name && record.registrationNumber);
-
-    const seen = new Set();
-    for (const record of records) {
-      if (seen.has(record.registrationNumber)) {
-        throw new Error(`Duplicate registration number in file: ${record.registrationNumber}`);
-      }
-      seen.add(record.registrationNumber);
-    }
-    if (!records.length) throw new Error('No valid student records were found.');
-
-    await uploadInBatches('students', records, (record) => record.registrationNumber);
-    message('studentMessage', `Successfully uploaded ${records.length} student record(s).`, true);
-    await refreshCounts();
-  } catch (error) {
-    message('studentMessage', error.message, false);
-  }
-});
-
-function readSheet(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const workbook = XLSX.read(event.target.result, { type: 'array' });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        resolve(XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false }));
-      } catch (error) {
-        reject(error);
-      }
-    };
-    reader.onerror = () => reject(new Error('Could not read the selected file.'));
-    reader.readAsArrayBuffer(file);
-  });
-}
-
-function cell(value) {
-  return String(value ?? '').trim();
-}
-
-function validateQuestions(rows) {
-  if (!rows.length) throw new Error('No valid question rows were found.');
-  const seen = new Set();
-  for (const question of rows) {
-    if (seen.has(question.questionId)) {
-      throw new Error(`Duplicate Question ID: ${question.questionId}`);
-    }
-    seen.add(question.questionId);
-    if (!['A', 'B', 'C', 'D'].includes(question.correctAnswer)) {
-      throw new Error(`Question ${question.questionId}: Correct Answer must be A, B, C or D.`);
-    }
-    if (!question.options.A || !question.options.B || !question.options.C || !question.options.D) {
-      throw new Error(`Question ${question.questionId}: all four options are required.`);
-    }
-  }
-}
-
-async function uploadInBatches(collectionName, rows, idFunction) {
-  for (let start = 0; start < rows.length; start += 400) {
-    const batch = writeBatch(db);
-    for (const row of rows.slice(start, start + 400)) {
-      const id = String(idFunction(row)).replaceAll('/', '-');
-      batch.set(doc(db, collectionName, id), row);
-    }
-    await batch.commit();
-  }
-}
-
-function message(id, text, success) {
-  const element = $(id);
-  element.textContent = text;
-  element.className = `message ${success ? 'success' : 'error'}`;
-}
-
-function setLoginMessage(text, success = false) {
-  const element = $('loginError');
-  element.textContent = text;
-  element.className = success ? 'message success' : 'error';
-}
-
-function friendlyAuthError(error) {
-  const messages = {
-    'auth/invalid-credential': 'Incorrect email or password.',
-    'auth/too-many-requests': 'Too many attempts. Wait a while and try again.',
-    'auth/network-request-failed': 'Network error. Check your internet connection.',
-    'auth/invalid-email': 'Enter a valid email address.',
-    'auth/user-not-found': 'No Firebase account was found for that email address.',
-    'auth/unauthorized-continue-uri':
-      'This website domain is not authorised in Firebase Authentication. Add your GitHub Pages domain under Authentication → Settings → Authorized domains.',
-    'auth/operation-not-allowed': 'Email/password authentication is not enabled in Firebase.'
+function friendlyError(err) {
+  const map = {
+    "auth/invalid-credential": "Email or password is incorrect.",
+    "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
+    "permission-denied": "Firestore denied this action. Check the published security rules and admin role."
   };
-  return messages[error.code] || error.message || 'Sign-in failed.';
+  return map[err.code] || err.message || "An unexpected error occurred.";
+}
+function categoryRef(category) {
+  return collection(db, "questionBanks", category, "questions");
+}
+async function loadQuestions() {
+  $("listMessage").textContent = "Loading questions…";
+  $("questionRows").innerHTML = "";
+  try {
+    const category = $("filterCategory").value;
+    const snap = await getDocs(categoryRef(category));
+    loadedQuestions = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    $("listMessage").textContent = `${loadedQuestions.length} ${category} question(s) found.`;
+    $("questionRows").innerHTML = loadedQuestions.map((q,i) => `
+      <tr><td>${i+1}</td><td>${escapeHtml(q.stem || "")}</td><td>${escapeHtml(q.correctAnswer || "")}</td><td>${escapeHtml(q.topic || "")}</td>
+      <td><div class="row-actions"><button data-edit="${q.id}">Edit</button><button class="delete" data-delete="${q.id}">Delete</button></div></td></tr>`).join("");
+    document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => editQuestion(b.dataset.edit)));
+    document.querySelectorAll("[data-delete]").forEach(b => b.addEventListener("click", () => removeQuestion(b.dataset.delete)));
+  } catch (err) {
+    $("listMessage").textContent = friendlyError(err);
+  }
+}
+async function saveQuestion(e) {
+  e.preventDefault();
+  if (!currentAdmin) return;
+  const category = $("category").value;
+  const payload = {
+    stem: $("stem").value.trim(),
+    options: {A:$("optionA").value.trim(),B:$("optionB").value.trim(),C:$("optionC").value.trim(),D:$("optionD").value.trim()},
+    correctAnswer: $("correctAnswer").value,
+    topic: $("topic").value.trim(),
+    explanation: $("explanation").value.trim(),
+    updatedAt: serverTimestamp(),
+    updatedBy: currentAdmin.uid
+  };
+  if (!payload.stem || Object.values(payload.options).some(v => !v)) {
+    $("formMessage").textContent = "Enter the question and all four options.";
+    return;
+  }
+  try {
+    const id = $("questionId").value;
+    if (id) await updateDoc(doc(db,"questionBanks",category,"questions",id), payload);
+    else await addDoc(categoryRef(category), {...payload, createdAt:serverTimestamp(), createdBy:currentAdmin.uid});
+    $("formMessage").textContent = "Question saved successfully.";
+    clearForm(false);
+    $("filterCategory").value = category;
+    await loadQuestions();
+  } catch (err) { $("formMessage").textContent = friendlyError(err); }
+}
+function editQuestion(id) {
+  const q = loadedQuestions.find(x => x.id === id);
+  if (!q) return;
+  $("category").value = $("filterCategory").value;
+  $("questionId").value = id;
+  $("stem").value = q.stem || "";
+  ["A","B","C","D"].forEach(k => $("option"+k).value = q.options?.[k] || "");
+  $("correctAnswer").value = q.correctAnswer || "A";
+  $("topic").value = q.topic || "";
+  $("explanation").value = q.explanation || "";
+  $("saveQuestion").textContent = "Update question";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function removeQuestion(id) {
+  if (!confirm("Delete this question permanently?")) return;
+  try {
+    await deleteDoc(doc(db,"questionBanks",$("filterCategory").value,"questions",id));
+    await loadQuestions();
+  } catch (err) { $("listMessage").textContent = friendlyError(err); }
+}
+function clearForm(clearMessage=true) {
+  $("questionForm").reset();
+  $("questionId").value = "";
+  $("saveQuestion").textContent = "Save question";
+  if (clearMessage) $("formMessage").textContent = "";
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function parseCsv(text) {
+  const rows=[]; let row=[], field="", quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i], n=text[i+1];
+    if(c === '"' && quoted && n === '"'){field+='"';i++;}
+    else if(c === '"'){quoted=!quoted;}
+    else if(c === ',' && !quoted){row.push(field);field="";}
+    else if((c === '\n' || c === '\r') && !quoted){
+      if(c === '\r' && n === '\n') i++;
+      row.push(field); if(row.some(v=>v.trim())) rows.push(row);
+      row=[];field="";
+    } else field+=c;
+  }
+  row.push(field); if(row.some(v=>v.trim())) rows.push(row);
+  return rows;
+}
+async function importCsv(e) {
+  const file=e.target.files[0]; if(!file) return;
+  try {
+    const rows=parseCsv(await file.text());
+    const headers=rows.shift().map(h=>h.trim());
+    const required=["stem","optionA","optionB","optionC","optionD","correctAnswer"];
+    if(!required.every(h=>headers.includes(h))) throw new Error("CSV headers are missing. Download and use the template.");
+    const category=$("filterCategory").value;
+    let count=0;
+    for(const row of rows){
+      const item=Object.fromEntries(headers.map((h,i)=>[h,(row[i]||"").trim()]));
+      if(!item.stem || !["A","B","C","D"].includes(item.correctAnswer.toUpperCase())) continue;
+      await addDoc(categoryRef(category),{
+        stem:item.stem,
+        options:{A:item.optionA,B:item.optionB,C:item.optionC,D:item.optionD},
+        correctAnswer:item.correctAnswer.toUpperCase(),
+        topic:item.topic||"",
+        explanation:item.explanation||"",
+        createdAt:serverTimestamp(),updatedAt:serverTimestamp(),
+        createdBy:currentAdmin.uid,updatedBy:currentAdmin.uid
+      });
+      count++;
+    }
+    $("listMessage").textContent=`Imported ${count} question(s) into ${category}.`;
+    await loadQuestions();
+  } catch(err) { $("listMessage").textContent=friendlyError(err); }
+  e.target.value="";
 }
