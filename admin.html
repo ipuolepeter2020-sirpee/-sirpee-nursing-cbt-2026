@@ -4,6 +4,10 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HOD ICT Admin | Sir Pee Nursing CBT</title>
   <link rel="stylesheet" href="admin.css">
+  <style>
+    .forgot-link{display:block;margin-top:12px;padding:0;background:transparent;border:0;color:#087f5b;text-decoration:underline;font-weight:600;cursor:pointer}
+    .forgot-link:hover{color:#065f46}
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -19,6 +23,7 @@
         <label>Password<input id="adminPassword" type="password" required autocomplete="current-password"></label>
         <button type="submit">Sign in</button>
       </form>
+      <button type="button" id="forgotPassword" class="forgot-link">Forgot password?</button>
       <p id="loginMessage" class="message" aria-live="polite"></p>
     </section>
 
@@ -68,4 +73,5 @@
     </section>
   </main>
   <script type="module" src="admin.js"></script>
+  <script type="module" src="admin-forgot-password.js"></script>
 </body></html>
